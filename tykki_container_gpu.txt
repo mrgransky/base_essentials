@@ -30,7 +30,7 @@ The most reliable way is to log out of Puhti and log back in.
 Alternatively, for the current session (less complete than a fresh login): source ~/.bashrc
 
 Verify:
-
+$ cat ~/.bashrc
 $ echo $PATH
 $ which python
 
@@ -175,7 +175,7 @@ pip install einops packaging ninja psutil
 # export FLASH_ATTENTION_FORCE_BUILD=TRUE
 # export FLASH_ATTENTION_FORCE_CXX11_ABI=TRUE
 export FLASH_ATTN_CUDA_ARCHS="90"
-export MAX_JOBS=8
+export MAX_JOBS=2
 echo "MAX_JOBS is set to: ${MAX_JOBS}"
 
 echo "Installing causal-conv1d ---"
@@ -293,6 +293,7 @@ pip install \
   pdf2image \
   certifi \
   qwen-vl-utils \
+  kernels \
   sentencepiece
 
 echo "Checking installed packages"

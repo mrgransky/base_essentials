@@ -2,8 +2,12 @@
 $ ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -vi $HOME/.ssh/narvi_key alijani@narvi.tut.fi
 $ ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=3 ubuntu@128.214.254.157
 $ ssh ubuntu@128.214.254.157
+############################
+# Expired 
 $ ssh alijanif@puhti.csc.fi
 $ ssh alijanif@mahti.csc.fi
+############################
+
 $ ssh alijanif@lumi.csc.fi
 
 # only with path to public key and cert.pub which are stored in ~/.ssh
@@ -53,18 +57,28 @@ $ cat /etc/os-release
 
 # [Roihu]:
 # interactive gputest 
-$ srun -J gpu_interactive_test --account=project_2020458 --partition=gputest --gres=gpu:gh200:4 --time=0-00:15:00 --mem=64G --cpus-per-task=40 --pty /bin/bash -i
+$ srun -J gpu_interactive_gh200 --account=project_2004072 --partition=gputest --gres=gpu:gh200:4 --time=0-00:15:00 --mem=64G --cpus-per-task=40 --pty /bin/bash -i
+$ srun -J gpu_interactive_l40 --account=project_2004072 --partition=vizinteractive --gres=gpu:l40:2 --time=0-01:15:00 --mem=64G --cpus-per-task=10 --pty /bin/bash -i
 
 # gpumedium:
-$ srun -J gpu_interactive --account=project_2014707 --partition=gpularge --gres=gpu:gh200:1 --time=0-04:15:00 --mem=128G --cpus-per-task=10 --pty /bin/bash -i
+$ srun -J gpu_interactive --account=project_2004072 --partition=gpumedium --gres=gpu:gh200:4 --time=0-12:15:00 --mem=128G --cpus-per-task=20 --pty /bin/bash -i
 
 # cpu:
 $ srun -J interactive_cpu --account=project_2004072 --partition=interactive --time=00-13:00:00 --mem=62G --ntasks=1 --cpus-per-task=8 --pty /bin/bash -i
 
 # LUMI:
-$ srun -J gpu_interactive_test --account=project_462001213 --partition=small-g --gres=gpu:mi250:1 --time=0-02:15:00 --mem=128G --cpus-per-task=10 --pty /bin/bash -i
+$ srun -J gpu_interactive_test --account=project_462001213 --partition=dev-g --gres=gpu:mi250:8 --time=0-03:00:00 --mem=256G --cpus-per-task=10 --pty /bin/bash -i
 
-2. mount working_folders from narvi computer to local: (type in local machine)
+2. multiple terminals with same GPU job_id:
+# ssh in a new terminal:
+$ ssh roihu-gpu
+# obtain the job_id:
+$ squeue --me
+	JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
+3745240 gpumedium gpu_inte alijanif  R      31:04      1 rg1112
+$ srun --jobid=3745240 --overlap --pty /bin/bash -i
+
+3. mount working_folders from narvi computer to local: (type in local machine)
 	$ sshfs -o IdentityFile=/home/xenial/narvi_key/xenial-narvi-key alijani@narvi.tut.fi:example_folder /home/xenial/narvi_ws/
 	
 3. To unmount files from this machine:
@@ -142,29 +156,32 @@ $ srun -J gpu_interactive_test --account=project_462001213 --partition=small-g -
 
 6. copy from server -> local:
 	# To local laptop (must be executed locally):
-	# Puhti:
-	$ rsync -avzh --stats --progress alijanif@puhti.csc.fi:/scratch/project_2004072/ImACCESS/trash/logs/mm*.out $HOME/datasets/trash/logs -vv
-
-	# Roihu:
-	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/metadata_multi_label_*lm_keywords.csv $HOME/datasets/WW_DATASETs/HISTORY_X4
-
-	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/outputs/clustering*json $HOME/datasets/trash/results/h4/output_roihu
-	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/outputs/unique*.csv $HOME/datasets/trash/results/h4/output_roihu
-
-	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/outputs/viz/*png $HOME/datasets/trash/results/h4/output_roihu/viz
-	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/outputs/*/seed_*/viz $HOME/datasets/trash/results/h4/output_roihu
-	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/outputs/seed*json $HOME/datasets/trash/results/h4/output_roihu
 
 	# send llm and vlm results to local for easier analysis and search:
-	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/metadata_multi_label_*lm_keywords.csv $HOME/datasets/trash/results/h4/output_roihu
+	# Roihu:
+	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/metadata_multi_label_*.csv $HOME/datasets/WW_DATASETs/HISTORY_X4
+
+	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/outputs/clustering*multi*.json $HOME/datasets/WW_DATASETs/HISTORY_X4/outputs
+	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/outputs/unique*multi*.csv $HOME/datasets/WW_DATASETs/HISTORY_X4/outputs
+
+	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/outputs/viz/*png $HOME/datasets/WW_DATASETs/HISTORY_X4/outputs/viz
+	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/outputs/seed*json $HOME/datasets/WW_DATASETs/HISTORY_X4/outputs
+	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/outputs/multimodal_canonical_labels/seed_42/viz/*png $HOME/datasets/WW_DATASETs/HISTORY_X4/outputs/viz
+
+	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/lr_grid_search/ViT-L-14-336px/multimodal_canonical_labels/seed_42/ $HOME/datasets/WW_DATASETs/HISTORY_X4/outputs/viz
 
 	# txt files -> logs:
-	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/trash/logs/*.txt $HOME/datasets/trash/logs
+	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/trash/logs/mm_annot_0.out $HOME/datasets/trash/logs
+
+	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/leak_free/expert_audit_pack $HOME/datasets/WW_DATASETs/audit_chrome
+
 
 	$ rsync -avzh --stats --progress alijanif@puhti.csc.fi:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/metadata_multi_label_multimodal.* $HOME/datasets/trash/results/h4 -vv
 	$ rsync -avzh --stats --progress alijanif@puhti.csc.fi:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/multimodal_canonical_labels/inference $HOME/datasets/trash/results/h4
 	$ rsync -avzh --stats --progress alijanif@puhti.csc.fi:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/multi_label/*.png $HOME/datasets/trash/results/h4
 	$ rsync -avzh --stats --progress alijanif@puhti.csc.fi:/users/alijanif/WS_Farid/ImACCESS/misc/canonical_labels.json $HOME/datasets/trash/logs -vv
+
+	$ rsync -avzh --stats --progress roihu-gpu:/scratch/project_2004072/ImACCESS/WW_DATASETs/HISTORY_X4/leak_free/outputs/multimodal_canonical_labels/seed_42/inference/* $HOME/datasets/WW_DATASETs/HISTORY_X4/outputs/viz
 
 	# Mahti:
 	$ rsync -avzh --stats --progress alijanif@mahti.csc.fi:/scratch/project_2004072/ImACCESS/trash/logs/*_h4.txt $HOME/datasets/trash/logs -vv
@@ -316,8 +333,9 @@ $ srun -J gpu_interactive_test --account=project_462001213 --partition=small-g -
 
 	$ python -c "import platform, os; print(platform.libc_ver()); print(os.uname()); print(platform.platform())"
 
-	$ python -c "import torch; import transformers; print(torch.__version__); print(torch.cuda.is_available()); print(torch.cuda.current_device()); print(torch.cuda.get_device_name(torch.cuda.current_device()));print(transformers.__version__)"
+	$ python -c "import torch; import transformers; print(torch.__version__); print(torch.cuda.is_available()); print(torch.cuda.device_count()); print(torch.cuda.current_device()); print(torch.cuda.get_device_name(torch.cuda.current_device()));print(transformers.__version__)"
 	$ python -c "import flash_attn; print(flash_attn.__version__)"
+	$ python -c "import causal_conv1d; print(causal_conv1d.__version__)"
 	
 	source /projappl/project_2004072/miniconda3/etc/profile.d/conda.sh
 
@@ -689,3 +707,34 @@ Uncommenting multiple lines:
 1. visually select the text rows (Shift + V in and select the lines)
 2. :norm ^x
 #####################################################
+
+# overleaf:
+# clear stale .aux/.bbl/.log/.out files first too
+$ latexmk -C *.tex
+$ rm -rfv .build_initial comment.cut *.bbl
+
+# compile once in terminal: One-shot incremental compile of all 3 files:
+$ latexmk -pdf -g -bibtex -interaction=nonstopmode main.tex main_highlighted.tex response_to_reviewers.tex
+
+# live compilation (works with only one file):
+$ latexmk -pdf -pvc -view=none -interaction=nonstopmode main.tex
+
+# LaTeX
+cd ~/WS_Farid/overleaf_papers/decoupled_llm_vlm_cgd_taxonomy
+
+# 1. Start of session: pull any edits made on Overleaf web
+git pull
+
+# 2. Edit & preview locally (pick A, B, or C):
+
+# A) Live watch a single file (Ctrl+C to stop):
+latexmk -pdf -pvc -view=none -interaction=nonstopmode main.tex
+
+# B) Live watch all 3 files simultaneously (Ctrl+C stops all 3):
+(trap 'kill 0' INT TERM; for f in main.tex main_highlighted.tex response_to_reviewers.tex; do latexmk -pdf -pvc -view=none -interaction=nonstopmode "$f" & done; wait)
+
+# C) One-shot incremental compile of all 3 files:
+latexmk -pdf -bibtex -interaction=nonstopmode main.tex main_highlighted.tex response_to_reviewers.tex
+
+# 3. End of session: push changes back to Overleaf
+git add -A && git commit -m "first commit" && git push -v

@@ -10,16 +10,7 @@ $ rm -rf ~/.cache
 $ vim ~/.bashrc
 
 Comment out or delete the line:
-
 # export PATH="/projappl/project_462001213/CondaCSC/bin:$PATH"
-
-# # Architecture-aware Tykky container path
-# ARCH=$(uname -m)
-# if [ "$ARCH" = "aarch64" ]; then
-#     export PATH="/projappl/project_462001213/CondaCSC/bin:$PATH"
-# elif [ "$ARCH" = "x86_64" ]; then
-#     export PATH="/projappl/project_462001213/CondaCSC_cpu/bin:$PATH"
-# fi
 
 Save and exit: Esc => :wq!
 
@@ -30,7 +21,7 @@ The most reliable way is to log out of Puhti and log back in.
 Alternatively, for the current session (less complete than a fresh login): source ~/.bashrc
 
 Verify:
-
+$ cat ~/.bashrc
 $ echo $PATH
 $ which python
 
@@ -132,7 +123,10 @@ pip install --upgrade pip setuptools wheel
 # LUMI-G - use 25.03, 24.03 is unsupported for rocm/6.3.4
 module --force purge
 module load LUMI/25.03 partition/G rocm/6.3.4
+module load gcc-native/14.2
 
+export CC="$(which gcc)"
+export CXX="$(which g++)"
 echo "--- Compiler Configuration [ROCm] ---"
 echo "HIPCC Location: $(which hipcc)"
 echo "HIPCC Version:  $(hipcc --version | head -n1)"
@@ -143,10 +137,11 @@ echo "rocm_agent_enumerator: $(rocm_agent_enumerator)"
 echo "CC Variable:   $CC"
 echo "CC Version:    $($CC --version | head -n1)"
 echo "CXX Variable:  $CXX"
+echo "CXX Version:   $($CXX --version | head -n1)"
 echo "------------------------------"
 
 # install torch ALONE. If this fails, we want to know immediately.
-ROCM_MM=$(cat /opt/rocm/.info/version | cut -d. -f1,2); echo $ROCM_MM
+ROCM_MM=$(cat /opt/rocm/.info/version | cut -d. -f1,2)
 echo "Installing torch packages for ROCM_MM=$ROCM_MM"
 
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/rocm${ROCM_MM}
@@ -160,27 +155,56 @@ print('Device:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else
 "
 
 pip install einops packaging ninja psutil
-# CUDA: FLASH_ATTN_CUDA_ARCHS="90" = H100
-# ROCm: GPU_ARCHS="gfx90a" = MI250X on LUMI-G
+
+# ROCm / MI250X build environment
+export ROCM_PATH=/opt/rocm
+export HIP_PATH="$ROCM_PATH"
+export HIP_PLATFORM=amd
+export HIP_COMPILER=clang
+export HIP_RUNTIME=rocclr
+
 export GPU_ARCHS="gfx90a"
-export MAX_JOBS=16
+export HIP_ARCHITECTURES="gfx90a"
+export PYTORCH_ROCM_ARCH="gfx90a"
+export ROCM_AMDGPU_TARGETS="gfx90a"
+export CAUSAL_CONV1D_FORCE_BUILD=TRUE
+export MAX_JOBS=1
 echo "MAX_JOBS is set to: ${MAX_JOBS}"
 
-echo "Installing causal-conv1d ---"
-pip install causal-conv1d --no-build-isolation --no-cache-dir -v
-echo "--- Verifying causal-conv1d Installation ---"
+echo "--- Compiling causal-conv1d ---"
+# pip install causal-conv1d --no-build-isolation --no-cache-dir -v # risky HTTP 404
+pip install "causal-conv1d==1.7.0" --no-build-isolation --no-cache-dir -v
+
+echo "--- Verifying causal-conv1d ---"
 python -c "
 import causal_conv1d
 print('causal-conv1d imported successfully! Version:', causal_conv1d.__version__)
 "
 
 echo "--- Compiling Flash Attention [ROCm] ---"
-# don't use FLASH_ATTN_CUDA_ARCHS on ROCm
-pip install flash-attn --no-build-isolation --no-cache-dir -v 2>&1 | tee /tmp/flash_attn_build.log
-# If that PyPI wheel still tries CUDA, use ROCm fork:
-# pip install git+https://github.com/ROCm/flash-attention.git --no-build-isolation --no-cache-dir
 
-echo "--- Verifying Flash Attention Installation ---"
+FLASH_ATTN_REPO="https://github.com/ROCm/flash-attention.git"
+FLASH_ATTN_MAX="v2.7.4-cktile"
+
+FLASH_ATTN_TAG="$(
+  git ls-remote --tags --refs "$FLASH_ATTN_REPO" \
+    'refs/tags/v2.*-cktile' \
+  | sed 's#.*refs/tags/##' \
+  | sort -V \
+  | awk -v max="$FLASH_ATTN_MAX" '$0 <= max {last=$0} END {print last}'
+)"
+
+if [ -z "${FLASH_ATTN_TAG}" ]; then
+  echo "ERROR: No compatible FlashAttention CK tag was found." >&2
+  exit 1
+fi
+
+echo "Installing FlashAttention CK tag: ${FLASH_ATTN_TAG}"
+
+pip install --no-build-isolation --no-cache-dir -v \
+  "git+${FLASH_ATTN_REPO}@${FLASH_ATTN_TAG}"
+
+echo "--- Verifying Flash Attention ---"
 python -c "
 import sys
 import os
